@@ -535,22 +535,31 @@ Line 3 with tabs and spaces"""
         """Pin exact output for include_change_type_prefix=False to catch regressions.
 
         Whole-line replacement: old and new values separated by newline, no markers.
-        Inline partial replacement: equal tokens kept, changed tokens (both old and new)
-        appended without markers — this means old+new are concatenated in place.
+        Inline partial replacement: old and new lines separated by newline, no markers.
         """
         # Whole-line replaced: both values on separate lines, clean
         raw = diff.render_diff('73', '100', word_diff=True, include_change_type_prefix=False)
         self.assertEqual(raw, '73\n100')
 
-        # Inline word replacement: equal context preserved, old+new token concatenated in-place
+        # Inline word replacement: old and new complete lines separated by newline
         raw = diff.render_diff('the price is 50 dollars', 'the price is 75 dollars',
                                word_diff=True, include_change_type_prefix=False)
-        self.assertEqual(raw, 'the price is 5075 dollars')
+        self.assertEqual(raw, 'the price is 50 dollars\nthe price is 75 dollars')
 
         # Sanity: with prefix the whole-line case is fully wrapped
         raw = diff.render_diff('73', '100', word_diff=True, include_change_type_prefix=True)
         self.assertEqual(raw, '@changed_PLACEMARKER_OPEN73@changed_PLACEMARKER_CLOSED\n'
                                '@changed_into_PLACEMARKER_OPEN100@changed_into_PLACEMARKER_CLOSED')
+
+    def test_word_diff_no_prefix_inline_change_in_multiline_document(self):
+        """Inline replacement with the prefix disabled keeps old/new lines separate."""
+        raw = diff.render_diff(
+            'Price: 10 USD\nfoo',
+            'Price: 12 USD\nfoo',
+            include_equal=False,
+            include_change_type_prefix=False,
+        )
+        self.assertEqual(raw, 'Price: 10 USD\nPrice: 12 USD')
 
 
 if __name__ == '__main__':
